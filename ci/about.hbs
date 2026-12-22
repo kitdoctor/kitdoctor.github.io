@@ -1,0 +1,13 @@
+Third-party notices for KitDoctor
+Generated from Cargo.lock with cargo-about 0.9.3
+{{#each licenses}}
+{{#unless (eq id "GPL-3.0-only")}}
+========================================================================
+{{{name}}}
+{{#each used_by}}
+  {{{crate.name}}} {{{crate.version}}}
+{{/each}}
+
+{{{text}}}
+{{/unless}}
+{{/each}}

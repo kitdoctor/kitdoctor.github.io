@@ -1,0 +1,26 @@
+KitDoctor
+
+Original project credit
+Copyright © KitDoctor contributors
+https://kitdoctor.github.io/
+
+KitDoctor is distributed under GNU GPL version 3 only. See LICENSE.
+
+Additional terms under GPLv3 section 7(b) and (c)
+
+For KitDoctor material covered by this notice, preserve the two-line
+original project credit above in distributed copies, including modified
+versions. The credit may appear in the accompanying legal notices. It
+does not have to appear in advertising or on every screen.
+
+Do not misrepresent the origin of this material. Mark modified versions
+as modified in a way that distinguishes them from the original. Include
+a relevant date with the change notice as required by GPLv3 section 5.
+
+These terms apply only to material for which the rights holders have
+authorized them. They do not change the terms of earlier distributions
+or the licenses of third-party components. See THIRD_PARTY.txt.
+
+The GitHub edition of KitDoctor 1.5.0 was adapted from the original
+1.5.0 release on 2026-12-22. Changes cover hosting, documentation,
+attribution, CI, packaging and the in-app source link.

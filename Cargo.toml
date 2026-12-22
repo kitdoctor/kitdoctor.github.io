@@ -1,0 +1,26 @@
+[package]
+name = "kitdoctor"
+version = "1.5.0"
+license = "GPL-3.0-only"
+publish = false
+edition = "2021"
+description = "Local MIDI diagnostics and song timing analysis for electronic drums"
+
+[[bin]]
+name = "KitDoctor"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+midir = "0.11"
+midly = "0.5"
+quick-xml = "0.41"
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+panic = "abort"

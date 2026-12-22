@@ -1,0 +1,11 @@
+/target/
+/dist/
+/public/
+/.cache/
+/.build/
+*.zip
+*.tar.gz
+*.app/
+.DS_Store
+__pycache__/
+*.pyc

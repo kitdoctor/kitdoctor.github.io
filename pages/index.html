@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e0e16">
+<meta name="description" content="Diagnose electronic drums for Clone Hero, YARG, Stage Tour and other rhythm games. Record MIDI, find double triggers and compare your timing to a drum chart.">
+<title>KitDoctor · MIDI drum diagnostics for rhythm games</title>
+<style>
+:root{color-scheme:dark;--ink:#f7f7ff;--muted:#afb1c7;--line:#30303e;--accent:#b8a2ff;--aqua:#65e3c3}
+*{box-sizing:border-box}
+body{margin:0;background:#0e0e16;color:var(--ink);font:16px/1.62 "Segoe UI",system-ui,sans-serif}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--aqua);outline-offset:5px}
+.wrap{width:min(1280px,90%);margin:auto}
+header,.brand,nav,.controls,footer,.step,.meta{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{padding:24px 0;gap:18px}
+.brand{font-size:23px;font-weight:750;letter-spacing:-.8px;gap:11px}
+.logo{background:#7752e8;border-radius:12px;width:39px;height:39px;padding:6px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav{gap:30px;color:var(--muted);font-size:14px;font-weight:600}
+nav a:hover,details[open] summary,summary:hover,footer a:hover{color:var(--accent)}
+.nav-cta{color:var(--ink);border:1px solid #464456;border-radius:10px;padding:8px 15px}
+.hero{position:relative;isolation:isolate;display:grid;grid-template-columns:0.8fr 1.25fr;align-items:center;gap:5%;padding:clamp(56px,7vw,108px) 0 clamp(78px,8vw,114px)}
+.hero:before{content:"";position:absolute;pointer-events:none;inset:-80px -4% 0 15%;z-index:-1;background:radial-gradient(closest-side at 60% 50%,#6343b958,transparent)}
+.eyebrow{text-transform:uppercase;font-weight:700;letter-spacing:1.8px;font-size:12px;color:var(--aqua);display:flex;align-items:center;gap:10px}
+.eyebrow svg{width:28px;height:28px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(46px,5.3vw,80px);line-height:1.04;letter-spacing:-.058em;margin:17px 0 22px;font-weight:750;text-wrap:balance}
+h1 span{color:var(--accent)}
+.intro p{font-size:clamp(17px,1.35vw,21px);line-height:1.6;color:#bec0d2;max-width:470px;text-wrap:pretty}
+.downloads{display:grid;gap:8px;margin:26px 0 14px;max-width:440px;scroll-margin:20px}
+.downloads a{display:flex;align-items:center;gap:14px;min-height:57px;border:1px solid #39394a;border-radius:13px;background:#1b1b28;padding:10px 17px;text-align:left;transition:border-color .15s,background .15s,transform .15s}
+.downloads a.chosen{background:#6842d7;border-color:#906cfc;box-shadow:0 7px 28px #4d2b9d40}
+.downloads a:hover{border-color:#b6a3ff;transform:translateY(-2px);background:#29263e}
+.downloads a.chosen:hover{background:#7954e8}
+.downloads b{font-size:17px;letter-spacing:-.02em}
+.downloads span{margin-left:auto;color:#c6c5d6;font-size:13px;line-height:1.3;text-align:right}
+.downloads .chosen span{color:#fff}
+.downloads svg{width:20px;height:20px}
+.downloads .os{fill:currentColor;stroke:none}
+.meta a,.trust p a,details a{color:#c3afff;text-decoration:underline;text-underline-offset:3px}
+.trust{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}
+.trust h2{margin:10px 0 14px}
+.trust p{max-width:54ch}
+.links{display:grid;gap:10px}
+.links>a{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:12px;border:1px solid #39394a;background:#1b1b28;font-weight:600;transition:background .14s,border-color .14s}
+.links>a:hover{background:#29263e;border-color:var(--accent)}
+.links>a span{margin-left:auto;font-weight:400;font-size:14px;color:var(--muted)}
+.links>a svg{color:var(--aqua)}
+@media(max-width:800px){.trust{grid-template-columns:1fr;gap:24px}}
+@media(max-width:970px){.downloads{margin-inline:auto}}
+@media(max-width:430px){.downloads a{gap:9px;padding:11px}.downloads span{font-size:12px}.downloads b{font-size:16px}}
+.meta{color:var(--muted);font-size:13px;gap:9px;flex-wrap:wrap}
+.meta i{width:3px;height:3px;background:#88889d;border-radius:50%}
+figure{min-width:0}
+.view{display:block;background:#15151e;padding:5px;border:1px solid #474656;border-radius:17px;box-shadow:0 25px 45px #07061177,0 0 90px #7545d117}
+.view img{width:100%;height:auto;display:block;border-radius:12px}
+.controls{justify-content:center;gap:6px;margin:21px auto 12px}
+.controls button{font-weight:600;border:1px solid transparent;font-size:14px;color:var(--muted);border-radius:10px;background:transparent;padding:7px 15px;transition:background .14s,color .14s}
+.controls button:hover{color:white;background:#232230}
+.controls [aria-pressed=true]{background:#2b2443;border-color:#473970;color:#cbbcff}
+figcaption{font-size:14px;text-align:center;color:var(--muted);min-height:2em}
+section{border-top:1px solid var(--line);padding:60px 0 68px}
+h2{font-size:clamp(31px,3vw,44px);line-height:1.22;letter-spacing:-.042em;margin-bottom:32px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5%}
+.step{gap:14px;margin-bottom:12px}
+.step span{display:grid;place-items:center;border:1px solid #47405f;border-radius:12px;width:40px;height:40px;background:#27223c;color:var(--accent);font-weight:700}
+h3{font-size:21px;letter-spacing:-.025em}
+p,details{color:var(--muted)}
+.faq{display:grid;grid-template-columns:35% 1fr;gap:6%}
+details{padding:19px 0;border-bottom:1px solid var(--line)}
+details:first-child{padding-top:5px}
+summary{cursor:pointer;font-size:18px;font-weight:600;color:var(--ink);list-style:none;display:flex;justify-content:space-between;gap:26px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--accent)}
+details[open] summary:after{content:"−"}
+details p{padding:13px 26px 4px 0} strong{color:#dedeee}code{color:#d3c5ff;font-size:.95em}
+footer{gap:18px;border-top:1px solid var(--line);padding:26px 0 40px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+footer a{font-weight:600;color:#d5c9ff}
+@media(max-width:970px){
+.hero,.faq{grid-template-columns:1fr;gap:0}.hero{padding-top:48px}.intro{text-align:center;max-width:710px;margin:0 auto 49px}.intro p{margin:auto;max-width:560px}.eyebrow,.meta{justify-content:center}h1{font-size:clamp(44px,8.5vw,68px)}.hero:before{inset:10% -4% -20%}.steps{gap:4%}.step{align-items:flex-start;flex-direction:column}.step span{flex-shrink:0}.faq h2{margin-bottom:23px}
+}
+@media(max-width:660px){
+.wrap{width:89%}header{padding:17px 0}.brand{font-size:20px;gap:9px}.logo{width:34px;height:34px}.nav-cta{font-size:13px;padding:7px 11px}nav a:not(.nav-cta){display:none}
+.hero{padding:37px 0 45px}h1{font-size:clamp(40px,10vw,57px);margin:13px 0 18px}.eyebrow{font-size:11px}.intro p{font-size:16px}
+.controls{gap:0;margin:15px 0 8px}.controls button{font-size:13px;padding:7px 10px}.view{border-radius:11px;padding:3px}.view img{border-radius:8px}
+.steps{grid-template-columns:1fr;gap:29px}.step{align-items:center;flex-direction:row;margin-bottom:9px}.step span{height:34px;width:34px}section{padding:39px 0 46px}h3{font-size:19px}summary{font-size:17px}.meta{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="down" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></symbol></svg>
+<header class="wrap">
+  <a class="brand" href="./"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="20" height="11" rx="2"/><path d="m3 10 5 9 5-9 4 9 4-9M2 2l10 5m2 0 8-6"/></svg>KitDoctor</a>
+  <nav aria-label="Main"><a href="#start">How it works</a><a href="#source">Source code</a><a href="#faq">FAQ</a><a class="nav-cta" href="#downloads">Downloads ↓</a></nav>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div class="intro">
+      <div class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3m2-5v10m4-15v20m4-16v12m4-9v6m2-3h2"/></svg>E-drum diagnostics</div>
+      <h1>What broke <span>your streak?</span></h1>
+      <p>Check your MIDI drums for double triggers, crosstalk and missed hits. Compare your timing in Clone Hero, YARG, Stage Tour and other rhythm games with a matching chart.</p>
+      <div id="downloads" class="downloads" role="group" aria-label="Choose your download">
+        <a href="@ASSETS@/KitDoctor-windows.zip" data-os="windows"><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3l9-1v9H2zm11-1 9-1v10h-9zM2 13h9v9l-9-1zm11 0h9v10l-9-1z"/></svg><b>Windows</b><span>x64 · ZIP</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+        <a href="@ASSETS@/KitDoctor-macos.zip" data-os="mac"><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.7 1c.2 2.9-1.9 5-4.5 5 .1-2.6 2-4.8 4.5-5zM20 8c-3.6 2.1-3.4 6.8.7 8.6-.5 1.5-2.4 5.9-4.6 5.9-1.7 0-2.3-1-4.1-1s-2.6 1-4.1 1c-2.2 0-5.6-6.1-5.1-10.5.5-4.8 4.1-6.2 6.3-5.7 1.4.3 2.3.9 3.1.9 1.7 0 4.6-2.7 7.8.8z"/></svg><b>macOS</b><span>Apple silicon + Intel · ZIP</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+        <a href="@ASSETS@/KitDoctor-linux.tar.gz" data-os="linux"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 8 4 4-4 4m7 0h4"/></svg><b>Linux</b><span>x64 · TAR.GZ</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      </div>
+      <div class="meta">v@VERSION@<i></i>Build @BUILD@<i></i><a href="#source">Open source</a><i></i><a href="@ASSETS@/SHA256SUMS">SHA-256</a></div>
+    </div>
+    <figure>
+      <a class="view" href="kit.png" aria-label="Open full-size screenshot"><img src="kit.png" width="1220" height="720" alt="KitDoctor showing incoming hits and velocity meters on a demo drum kit"></a>
+      <div class="controls" role="group" aria-label="Preview the app">
+        <button aria-pressed="true" data-image="kit.png" data-description="Watch pads light up and see how hard each hit registered.">Live monitor</button>
+        <button aria-pressed="false" data-image="review.png" data-description="Read suggested fixes for the issues in your recording.">Results</button>
+        <button aria-pressed="false" data-image="compare.png" data-description="Set your hit window, trim menu taps and review possible playing mistakes.">Song check</button>
+      </div>
+      <figcaption aria-live="polite">Watch pads light up and see how hard each hit registered.</figcaption>
+    </figure>
+  </div>
+  <section id="start">
+    <h2>Your first kit check</h2>
+    <div class="steps">
+      <div><div class="step"><span>1</span><h3>Connect your kit</h3></div><p>Download the package for your computer, extract it and open <strong>KitDoctor</strong>. Choose your MIDI input and connect. Away from your drums? Open <strong>Try demo</strong> for a sample session.</p></div>
+      <div><div class="step"><span>2</span><h3>Play a short groove</h3></div><p>Play each pad to get suggested lanes, or choose <strong>Import bindings</strong> to reuse a game profile. Check the lanes, then record some soft hits, hard hits and fills.</p></div>
+      <div><div class="step"><span>3</span><h3>Test one change</h3></div><p>Press <strong>Stop</strong> to see potential causes. Try one suggested fix, then record again to see whether the problem went away.</p></div>
+    </div>
+  </section>
+  <section class="trust" id="source">
+    <div>
+      <div class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Open source · GPLv3</div>
+      <h2>See how it works</h2>
+      <p>KitDoctor analyzes your playing on your computer. There’s no account, telemetry or recording upload. Read the <a href="@REPO@/blob/@COMMIT@/PRIVACY.md">privacy notes</a> or <a href="@REPO@/blob/@COMMIT@/README.md#development">build it yourself</a> from the code behind this release.</p>
+    </div>
+    <div class="links">
+      <a href="@REPO@/tree/@COMMIT@"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>Browse code<span>GitHub ↗</span></a>
+      <a href="@ASSETS@/KitDoctor-source.zip"><svg aria-hidden="true"><use href="#down"/></svg>Download source<span>v@VERSION@ · ZIP</span></a>
+      <a href="@REPO@/issues"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3v.1"/></svg>Report an issue<span>GitHub ↗</span></a>
+    </div>
+  </section>
+  <section class="faq" id="faq">
+    <h2>Good to know</h2>
+    <div>
+      <details><summary>Which download should I choose?</summary><p><strong>Windows</strong> · Extract the ZIP and run KitDoctor.exe on a 64-bit PC. The executable is unsigned, so Windows may show a publisher warning.</p><p><strong>macOS</strong> · The universal ZIP includes one KitDoctor.app for both Apple silicon and Intel Macs with macOS 12 or newer. Move the app to Applications. The app is ad hoc signed and isn’t notarized, so macOS may block the first launch.</p><p><strong>Linux</strong> · Extract the archive and launch KitDoctor on a 64-bit x86 desktop. Use Debian 12 or a compatible system with glibc 2.36 or newer, ALSA, OpenGL and X11 or Wayland. A desktop portal provides file dialogs.</p><p>Connect a MIDI kit or try the built-in demo without hardware.</p></details>
+      <details><summary>How can I check a download?</summary><p>Compare the file’s SHA-256 hash with <a href="@ASSETS@/SHA256SUMS">the checksums for build @BUILD@</a>. Use <code>Get-FileHash .\KitDoctor-windows.zip</code> in PowerShell, <code>shasum -a 256 KitDoctor-macos.zip</code> on Mac or <code>sha256sum KitDoctor-linux.tar.gz</code> on Linux. If they differ, don’t run the file.</p><p>A match confirms you have the published file. It can’t establish that the software is safe. You can also inspect <a href="@REPO@/tree/@COMMIT@">this build’s source</a>, review the <a href="@REPO@/actions/runs/@PIPELINE@">build and test results</a> or compile your own copy.</p></details>
+      <details><summary>Does it work with Stage Tour and other games?</summary><p>Yes, for kit checks whenever your computer sees your drums as a MIDI input. A controller that only appears as a gamepad needs a separate MIDI connection. For Stage Tour’s four pads and kick, turn off <strong>Pro drums</strong> and match your lanes in <strong>Bindings</strong>.</p><p>Song check needs the same arrangement and difficulty in a compatible <code>.chart</code> or drum MIDI file. KitDoctor can’t open a game’s built-in song library or read its score.</p></details>
+      <details><summary>Can I use my existing drum mappings?</summary><p>Yes. Open <strong>Bindings → Import bindings</strong> to look for YARG, Clone Hero and Phase Shift profiles. You can also browse for a file. Review the lanes and choose whether to import available velocity thresholds before applying. Your game files stay untouched.</p><p>For Stage Tour on Steam or Xbox PC, start with the standard layout or import a supported StageTourDrumMapper or StageTourRebinding profile. Check custom in-game bindings by hand. See the <a href="@REPO@/blob/@COMMIT@/QUICKSTART.md#import-a-drum-profile">profile guide</a> for file locations.</p></details>
+      <details><summary>Can I record while playing the game?</summary><p>If both apps can open your kit, record as you play. If the MIDI input is busy and the game accepts MIDI, use the <strong>MIDI thru</strong> menu to forward hits to a virtual MIDI port. Select that port in your game.</p></details>
+      <details><summary>What if I hit pads in the menus?</summary><p>Load the matching chart in <strong>Song check</strong>. KitDoctor lines up the drum pattern, then excludes hits before and after the chart’s playable section. Use <strong>Edit range</strong> to drag the edges or enter times. Your saved recording stays intact.</p></details>
+      <details><summary>How close does a hit have to be?</summary><p>Choose the game, difficulty and speed, then adjust the early and late limits. YARG’s default drum window allows 70 ms on each side. Clone Hero and Stage Tour Judgements start with editable estimates. Custom starts at 80 ms on each side.</p><p>Timing is relative to the aligned chart. For example, with a 70 ms late limit, a stroke 90 ms late is 20 ms outside the window. Calibration, game modifiers and dynamic windows can change the actual result.</p></details>
+      <details><summary>Can it tell why a note was missed?</summary><p>A wrong lane, a nearby early or late stroke, or an unexplained extra hit gets a <strong>Possible mistake</strong> label. You can jump to the timestamp to check it. Soft hits, unbound zones and suspected trigger issues get separate explanations.</p><p>If the kit sent no MIDI, a missed stroke and a pad that failed to trigger look the same. KitDoctor leaves that cause open.</p></details>
+      <details><summary>Where does my recording go?</summary><p>KitDoctor analyzes your take locally. Save a JSON recording, copy a report or export a CSV when you want to keep or share the results. The app does not upload your playing.</p></details>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>© KitDoctor contributors · <a href="@REPO@/blob/@COMMIT@/NOTICE">Attribution</a></span><a href="@REPO@/blob/@COMMIT@/CONTRIBUTING.md">Contribute ↗</a><a href="#downloads">Choose a download ↑</a></footer>
+<script>
+const platform = navigator.userAgentData?.platform || navigator.platform || '';
+const os = /win/i.test(platform) ? 'windows' : /mac/i.test(platform) ? 'mac' : /linux/i.test(platform) ? 'linux' : '';
+document.querySelectorAll('[data-os]').forEach(a => a.classList.toggle('chosen',a.dataset.os === os));
+const buttons = document.querySelectorAll('.controls button');
+const preview = document.querySelector('.view');
+const image = preview.querySelector('img');
+buttons.forEach(button => button.addEventListener('click', () => {
+  buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  preview.href = image.src = button.dataset.image;
+  image.alt = 'KitDoctor ' + button.textContent + ' with a sample recording';
+  document.querySelector('figcaption').textContent = button.dataset.description;
+}));
+</script>
+</body>
+</html>

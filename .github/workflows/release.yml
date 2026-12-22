@@ -1,0 +1,179 @@
+# GPL-3.0-only. See NOTICE for KitDoctor attribution terms under section 7.
+name: KitDoctor
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kitdoctor-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_NET_RETRY: '4'
+  CARGO_TERM_COLOR: never
+  RUSTUP_TOOLCHAIN: '1.100.1'
+  MACOSX_DEPLOYMENT_TARGET: '12.0'
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    container: rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install graphics and MIDI dependencies
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends libasound2-dev pkg-config libwayland-dev libxkbcommon-dev libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxi6 libxrandr2 libgl1-mesa-dri libgl1 libegl1 xvfb xauth fonts-dejavu-core
+      - name: Test, build and launch on Debian 12
+        run: |
+          rustup component add rustfmt clippy
+          cargo fmt --check
+          cargo clippy --locked --release --all-targets --no-deps -- -D warnings
+          cargo test --locked --release -- --include-ignored
+          cargo build --locked --release
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 90s xvfb-run -a -s "-screen 0 1440x900x24" target/release/KitDoctor --smoke-test
+          mkdir -p dist
+          cp target/release/KitDoctor dist/KitDoctor-linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binary-linux
+          path: dist/KitDoctor-linux
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  native:
+    name: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: Windows, os: windows-2025, file: KitDoctor.exe}
+          - {label: Mac Intel, os: macos-15-intel, file: KitDoctor-x64}
+          - {label: Mac Apple silicon, os: macos-15, file: KitDoctor-arm64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test on the native host
+        shell: bash
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          rustc -vV
+          cargo test --locked --release -- --include-ignored
+          cargo build --locked --release
+          mkdir -p dist
+      - name: Launch macOS executable
+        if: runner.os == 'macOS'
+        run: |
+          target/release/KitDoctor --smoke-test
+          cp target/release/KitDoctor dist/${{ matrix.file }}
+        timeout-minutes: 3
+      - name: Launch Windows executable with software OpenGL
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          # The host has no dedicated GPU. Keep the test driver out of the release.
+          Copy-Item target/release/KitDoctor.exe dist/KitDoctor.exe
+          $driver = Join-Path $env:RUNNER_TEMP 'mesa.7z'
+          $test = Join-Path $env:RUNNER_TEMP 'mesa'
+          curl.exe -fsSL --retry 3 -o $driver https://github.com/pal1000/mesa-dist-win/releases/download/26.3.2/mesa3d-26.3.2-release-msvc.7z
+          if ((Get-FileHash $driver).Hash -ne 'c84f03ab5732298821e9d72c9d459f5301a1f1a98ce9a195f0e5fabfc8056d08') { throw 'Bad Mesa download' }
+          7z x -y "-o$test" $driver 'x64/*'
+          if ($LASTEXITCODE) { throw 'Mesa extraction failed' }
+          Copy-Item dist/KitDoctor.exe "$test/x64/KitDoctor.exe"
+          $env:GALLIUM_DRIVER = 'llvmpipe'
+          $app = Start-Process -FilePath "$test/x64/KitDoctor.exe" -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru -Wait
+          if ($app.ExitCode -ne 0) { throw "Smoke test failed ($($app.ExitCode))" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binary-${{ matrix.file }}
+          path: dist/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  package:
+    name: Verify packages
+    needs: [linux, native]
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - name: Sign and launch the universal Mac app, validate archives and render Pages
+        run: |
+          python ci/package.py
+          python ci/publish.py site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: packages
+          path: dist/packages/
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name != 'pull_request'
+        with:
+          path: public/
+
+  release:
+    name: Publish release
+    needs: package
+    if: github.repository == 'kitdoctor/kitdoctor.github.io' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist/packages
+      - name: Verify and publish assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/publish.py release
+
+  pages:
+    name: Publish site
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
