@@ -40,7 +40,11 @@ impl Session {
                 #[cfg(not(target_arch = "wasm32"))]
                 self.import_actions(ui);
             });
-            ui.weak("Match each note to its lane in your game. Choose Unbound for unused zones. These changes only affect KitDoctor.");
+            if self.playback.is_some() {
+                ui.weak(format!("This sample uses {} MIDI notes. Search for “ride” to see the bow, bell and edge.", self.settings.notes.len()));
+            } else {
+                ui.weak("Match each note to its lane in your game. Choose Unbound for unused zones. These changes only affect KitDoctor.");
+            }
             ui.horizontal_wrapped(|ui|{
                 ui.add(TextEdit::singleline(&mut self.binding_filter).hint_text("Find a pad or MIDI note").desired_width(185.));
                 if !self.binding_filter.is_empty()&&ui.small_button("Clear").clicked(){self.binding_filter.clear();}

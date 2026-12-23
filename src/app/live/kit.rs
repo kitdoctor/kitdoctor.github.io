@@ -15,6 +15,28 @@ const KIT: [(u8, f32, f32, f32, &str); 9] = [
     (51, 500., 146., 54., "Ride"),
 ];
 
+#[test]
+fn demo_has_a_bound_chart_hit_for_every_pad_on_the_monitor() {
+    let mut demo = Session::demo(&Settings::default());
+    demo.analyze();
+    let hits = &demo.analysis.as_ref().unwrap().hits;
+    let comparison = demo.compare.as_ref().unwrap().as_ref().unwrap();
+    for (note, _, _, _, name) in KIT {
+        assert!(
+            demo.settings.notes.contains_key(&note),
+            "Missing binding for {name}"
+        );
+        assert!(
+            hits.iter().enumerate().any(|(i, hit)| {
+                hit.note == note
+                    && comparison.timing_ms[i].is_some()
+                    && comparison.mistake_at(i).is_none()
+            }),
+            "Missing chart match for {name}"
+        );
+    }
+}
+
 impl Session {
     pub(super) fn kit_and_meters(&mut self, ui: &mut Ui) {
         let c = palette(ui);
