@@ -61,7 +61,7 @@ jobs:
         include:
           - {label: Windows, os: windows-2025, file: KitDoctor.exe}
           - {label: Mac Intel, os: macos-26-intel, file: KitDoctor-x64}
-          - {label: Mac Apple silicon, os: macos-26, file: KitDoctor-arm64}
+          - {label: Mac Apple silicon, os: xcode-27, file: KitDoctor-arm64}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -110,7 +110,7 @@ jobs:
   package:
     name: Verify packages
     needs: [linux, native]
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
