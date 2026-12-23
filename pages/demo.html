@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KitDoctor · Demo</title>
+<style>
+html,body,canvas{width:100%;height:100%;margin:0;overflow:hidden;background:#101018}
+canvas{display:block;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<canvas tabindex="0" aria-label="KitDoctor sample session"></canvas>
+<script type="module">
+const canvas = document.querySelector('canvas');
+window.kitDoctorEvent = name => parent.postMessage('demo:' + name, location.origin);
+const failed = () => kitDoctorEvent('error');
+let runner;
+let watch;
+
+async function start() {
+  // Keep drops out of the framework's generic browser file handler.
+  for (const type of ['dragenter', 'dragover', 'drop']) {
+    window.addEventListener(type, e => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+  }
+  window.addEventListener('paste', e => {
+    if (e.clipboardData?.files.length) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      kitDoctorEvent('exit');
+    }
+  }, true);
+  canvas.addEventListener('webglcontextlost', failed);
+  const {default: init, start_demo} = await import('./kitdoctor.js');
+  await init();
+  runner = await start_demo(canvas, matchMedia('(prefers-reduced-motion: reduce)').matches, location.hash.slice(1));
+  canvas.focus();
+  watch = setInterval(() => { if (runner.failed()) failed(); }, 1000);
+}
+window.addEventListener('pagehide', () => {
+  clearInterval(watch);
+  runner?.destroy();
+});
+if (window === top) location.replace('../#demo');
+else start().catch(failed);
+</script>
+</body>
+</html>

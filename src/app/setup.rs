@@ -3,6 +3,7 @@ use super::*;
 
 impl Session {
     pub(super) fn bindings_tab(&mut self, ui: &mut Ui) {
+        #[cfg(not(target_arch = "wasm32"))]
         if self.import.is_some() {
             self.import_tab(ui);
             return;
@@ -17,7 +18,7 @@ impl Session {
                     if action(ui, Icon::Pulse, "Live monitor", Kind::Primary, true).clicked() {
                         self.tab = Tab::Live;
                     }
-                    if self.conn.is_none() && action(ui, Icon::Play, "Try demo", Kind::Neutral, true).clicked() {
+                    if !self.connected() && action(ui, Icon::Play, "Try demo", Kind::Neutral, true).clicked() {
                         self.toggle_demo = true;
                     }
                 });
@@ -26,6 +27,7 @@ impl Session {
                 ui.add_space(4.);
                 section(ui, Icon::Open, "Already mapped in a game?");
                 ui.weak("Review your YARG, Clone Hero or Phase Shift bindings, or start with a Stage Tour layout.");
+                #[cfg(not(target_arch = "wasm32"))]
                 self.import_actions(ui);
             });
             return;
@@ -35,6 +37,7 @@ impl Session {
             ui.horizontal_wrapped(|ui|{
                 section(ui,Icon::Bind,"Game lanes");
                 tag(ui,if self.settings.bindings_confirmed{"Confirmed"}else{"Review needed"},if self.settings.bindings_confirmed{c.good}else{c.amber});
+                #[cfg(not(target_arch = "wasm32"))]
                 self.import_actions(ui);
             });
             ui.weak("Match each note to its lane in your game. Choose Unbound for unused zones. These changes only affect KitDoctor.");
@@ -110,6 +113,7 @@ impl Session {
         }
     }
     pub(super) fn settings_tab(&mut self, ui: &mut Ui) {
+        #[cfg(not(target_arch = "wasm32"))]
         let demo = self.playback.is_some();
         let s = &mut self.settings;
         card(ui).show(ui, |ui| {
@@ -210,6 +214,7 @@ impl Session {
                 check(ui, &mut s.reduce_motion, "Reduce motion");
             });
         });
+        #[cfg(not(target_arch = "wasm32"))]
         small(
             ui,
             if demo {
@@ -218,15 +223,26 @@ impl Session {
                 format!("Changes save automatically to {}", config_path().display())
             },
         );
+        #[cfg(target_arch = "wasm32")]
+        small(ui, "Changes only last until you close the demo.");
     }
     pub(super) fn help_tab(&mut self, ui: &mut Ui) {
         card(ui).show(ui,|ui|{
             ui.set_width(ui.available_width());
+            #[cfg(target_arch = "wasm32")]
+            section(ui,Icon::Help,"Explore the sample recording");
+            #[cfg(not(target_arch = "wasm32"))]
             section(ui,Icon::Help,"Your first kit check");
             for (num,title,body,tab) in [
+                #[cfg(target_arch = "wasm32")]
+                ("1","Watch the sample kit","Pause or replay the groove. Hover over a drum to check its lane and watch the velocity meters.",Tab::Live),
+                #[cfg(not(target_arch = "wasm32"))]
                 ("1","Connect your module","Select your MIDI input, then Connect. Hit every head, rim, bell and edge. Try the hi-hat open and closed.",Tab::Live),
                 ("2","Check your lanes","Match the notes to your in-game lanes. Confirm them once every zone looks right.",Tab::Bindings),
                 ("3","Match your game settings","Choose the module brand and set the velocity threshold used by the game.",Tab::Settings),
+                #[cfg(target_arch = "wasm32")]
+                ("4","Inspect flagged hits","Open the timeline to see what happened. Try a different hit window in Song check and compare the results.",Tab::Results),
+                #[cfg(not(target_arch = "wasm32"))]
                 ("4","Record a short test","Record soft and strong hits, a steady groove and a few fills. Press Stop to see suggested fixes. Change one thing at a time and retest.",Tab::Live),
             ]{
                 rule(ui);
@@ -240,6 +256,8 @@ impl Session {
         card(ui).show(ui,|ui|{
             ui.set_width(ui.available_width());
             section(ui,Icon::Info,"Common questions");
+            #[cfg(target_arch = "wasm32")]
+            ui.weak("Download KitDoctor to connect your own kit, record, import files and export reports.");
             for (q,a) in [
                 ("Why is my module missing?","Connect and power on the kit, then refresh the input list. Close any other program using the device and try again."),
                 ("Can I reuse my game bindings?","Choose Bindings → Import bindings. Pick a game and a drum profile, or choose Browse for a custom install. Review the lanes and velocity thresholds before applying. Undo import restores the previous bindings during this session."),

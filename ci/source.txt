@@ -12,6 +12,7 @@ README.md
 THIRD_PARTY.txt
 ci/about.hbs
 ci/about.toml
+ci/demo.cjs
 ci/macos_links.py
 ci/package.py
 ci/publish.py
@@ -20,10 +21,8 @@ demo/demo-recording.json
 demo/notes.chart
 package.ps1
 pages/README.md
-pages/compare.png
+pages/demo.html
 pages/index.html
-pages/kit.png
-pages/review.png
 src/analysis.rs
 src/app.rs
 src/app/import.rs
@@ -36,6 +35,7 @@ src/app/review/timeline.rs
 src/app/setup.rs
 src/app/shell.rs
 src/app/tests.rs
+src/app/web.rs
 src/chart.rs
 src/chart/scoring.rs
 src/chart/scoring/tests.rs

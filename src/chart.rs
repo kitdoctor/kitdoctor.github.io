@@ -182,6 +182,7 @@ pub fn parse_dot_chart(text: &str, diff: Difficulty) -> Result<Chart, String> {
 
 // ---------------------------------------------------------------- .mid
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn parse_mid(bytes: &[u8], diff: Difficulty) -> Result<Chart, String> {
     use midly::{MetaMessage, MidiMessage, Smf, Timing, TrackEventKind};
     let smf = Smf::parse(bytes).map_err(|e| format!("Couldn't read MIDI file: {e}"))?;
@@ -297,6 +298,7 @@ pub fn parse_mid(bytes: &[u8], diff: Difficulty) -> Result<Chart, String> {
     })
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn load(path: &std::path::Path, diff: Difficulty) -> Result<Chart, String> {
     let ext = path
         .extension()
@@ -369,6 +371,7 @@ pub enum ExtraReason {
 pub struct Compare {
     pub offset_ms: f64,
     pub excluded_hits: usize,
+    #[cfg(not(target_arch = "wasm32"))]
     pub manual: bool,
     pub timing_ms: Vec<Option<f64>>,
     /// Index into the in-range analysis and the most likely playing error.

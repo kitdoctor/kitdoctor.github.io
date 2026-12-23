@@ -83,7 +83,7 @@ pub fn fonts() -> FontDefinitions {
         )),
         ["Arial.ttf", "Arial Bold.ttf", "Arial Bold.ttf"],
     );
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_arch = "wasm32")))]
     let (dir, faces) = (
         Some(std::path::PathBuf::from("/usr/share/fonts/truetype/dejavu")),
         [
@@ -92,6 +92,13 @@ pub fn fonts() -> FontDefinitions {
             "DejaVuSans-Bold.ttf",
         ],
     );
+    #[cfg(target_arch = "wasm32")]
+    for family in [bold(14.).family, heavy(14.).family] {
+        fonts
+            .families
+            .insert(family, fonts.families[&FontFamily::Proportional].clone());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
     for (family, file) in [
         FontFamily::Proportional,
         bold(14.).family,

@@ -28,11 +28,17 @@ def metadata():
 def site():
     sha, run = metadata()
     out = Path("public")
-    out.mkdir()
-    for name in ("kit.png", "review.png", "compare.png"):
-        image = Path("pages") / name
-        require(not image.is_symlink() and image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), name)
-        shutil.copyfile(image, out / name)
+    out.mkdir(exist_ok=True)
+    demo = out / f"demo-{sha}"
+    demo.mkdir(exist_ok=True)
+    wasm = Path("dist/web/kitdoctor_bg.wasm")
+    require(wasm.read_bytes().startswith(b"\0asm\x01\0\0\0"), "Missing WebAssembly demo")
+    for file in (wasm, Path("dist/web/kitdoctor.js")):
+        require(not file.is_symlink() and file.stat().st_size, file.name)
+        shutil.copyfile(file, demo / file.name)
+    shutil.copyfile("pages/demo.html", demo / "index.html")
+    for name in ("LICENSE", "NOTICE", "THIRD_PARTY.txt"):
+        shutil.copyfile(name, out / (name if name.endswith(".txt") else name + ".txt"))
     assets = f"{URL}/releases/download/{TAG}"
     html = Path("pages/index.html").read_text(encoding="utf8")
     for key, value in dict(REPO=URL, COMMIT=sha, VERSION=VERSION, BUILD=BUILD,

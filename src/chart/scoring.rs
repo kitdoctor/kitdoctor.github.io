@@ -193,6 +193,7 @@ pub fn compare(
         offset_ms: offset,
         span_ms: span,
         excluded_hits: hits.len() - an.hits.len(),
+        #[cfg(not(target_arch = "wasm32"))]
         manual: cut.is_some(),
         timing_ms: vec![None; an.hits.len()],
         gem_times: gems

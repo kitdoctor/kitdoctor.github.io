@@ -42,7 +42,7 @@ impl Session {
                 c.ink,
             );
         }
-        let offline = self.conn.is_none() && self.playback.is_none();
+        let offline = !self.connected() && self.playback.is_none();
         let count: usize = self.monitor.notes.values().map(|s| s.count).sum();
         let count_text = if offline {
             "Click a pad to preview".into()

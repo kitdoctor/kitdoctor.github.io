@@ -89,26 +89,29 @@ impl Session {
                 small(ui, format!("{noisy} possible doubles or crosstalk hits"));
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let res = action(ui, Icon::Export, "Export", Kind::Primary, true);
-                Popup::menu(&res)
-                    .width(211.)
-                    .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
-                    .show(|ui| {
-                        ui.set_min_width(205.);
-                        small(ui, "Text report");
-                        check(ui, &mut self.include_raw, "Include raw hits");
-                        rule(ui);
-                        for (icon, label) in [
-                            (Icon::Copy, "Copy report"),
-                            (Icon::Save, "Save report (.txt)"),
-                            (Icon::Export, "Export hits (.csv)"),
-                        ] {
-                            if action(ui, icon, label, Kind::Neutral, true).clicked() {
-                                ui.close();
-                                self.export(ui.ctx(), &an, icon);
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let res = action(ui, Icon::Export, "Export", Kind::Primary, true);
+                    Popup::menu(&res)
+                        .width(211.)
+                        .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
+                        .show(|ui| {
+                            ui.set_min_width(205.);
+                            small(ui, "Text report");
+                            check(ui, &mut self.include_raw, "Include raw hits");
+                            rule(ui);
+                            for (icon, label) in [
+                                (Icon::Copy, "Copy report"),
+                                (Icon::Save, "Save report (.txt)"),
+                                (Icon::Export, "Export hits (.csv)"),
+                            ] {
+                                if action(ui, icon, label, Kind::Neutral, true).clicked() {
+                                    ui.close();
+                                    self.export(ui.ctx(), &an, icon);
+                                }
                             }
-                        }
-                    });
+                        });
+                }
                 if action(ui, Icon::Song, "Song check", Kind::Neutral, true).clicked() {
                     self.tab = Tab::Song;
                 }
@@ -194,6 +197,7 @@ impl Session {
             });
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
     fn export(&mut self, ctx: &Context, an: &Analysis, icon: Icon) {
         let csv = matches!(icon, Icon::Export);
         let text = if csv {

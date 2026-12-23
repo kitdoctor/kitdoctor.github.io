@@ -55,7 +55,8 @@ impl Playback {
             .iter()
             .map(|e| {
                 (
-                    now - Duration::from_secs_f64((ms - e.t_ms) / 1000.),
+                    now.checked_sub(Duration::from_secs_f64((ms - e.t_ms) / 1000.))
+                        .unwrap_or(now),
                     e.clone(),
                 )
             })
@@ -92,7 +93,23 @@ impl Monitor {
 }
 impl Session {
     pub(super) fn update_monitor(&mut self, ctx: &Context) {
-        let events: Vec<_> = if let Some(c) = &self.conn {
+        let events = if let (Some(play), Some(rec)) = (&mut self.playback, &self.rec) {
+            if play.start.is_some() {
+                ctx.request_repaint_after(Duration::from_millis(16));
+            }
+            play.drain(rec)
+        } else {
+            #[cfg(target_arch = "wasm32")]
+            return;
+            #[cfg(not(target_arch = "wasm32"))]
+            self.live_events(ctx)
+        };
+        self.process_events(events);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn live_events(&self, ctx: &Context) -> Vec<(Instant, MidiEv)> {
+        if let Some(c) = &self.conn {
             debug_assert_eq!(c.is_recording(), self.rec_started.is_some());
             ctx.request_repaint_after(Duration::from_millis(if self.tab == Tab::Live {
                 16
@@ -104,14 +121,11 @@ impl Session {
                 .lock()
                 .map(|mut q| q.drain(..).collect())
                 .unwrap_or_default()
-        } else if let (Some(play), Some(rec)) = (&mut self.playback, &self.rec) {
-            if play.start.is_some() {
-                ctx.request_repaint_after(Duration::from_millis(16));
-            }
-            play.drain(rec)
         } else {
-            return;
-        };
+            Vec::new()
+        }
+    }
+    fn process_events(&mut self, events: Vec<(Instant, MidiEv)>) {
         for (time, e) in events {
             if e.kind == EvKind::NoteOn {
                 self.settings.observe_note(e.d1);
@@ -126,6 +140,7 @@ impl Session {
         if self.playback.is_some() {
             self.transport(ui);
         } else {
+            #[cfg(not(target_arch = "wasm32"))]
             self.routing(ui);
         }
         self.kit_and_meters(ui);
@@ -197,6 +212,7 @@ impl Session {
             });
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
     fn routing(&mut self, ui: &mut Ui) {
         let c = palette(ui);
         let connected = self.conn.is_some();
@@ -244,6 +260,7 @@ impl Session {
         });
     }
     fn activity(&mut self, ui: &mut Ui) {
+        let active = self.connected() || self.playback.is_some();
         let c = palette(ui);
         let m = &mut self.monitor;
         card(ui)
@@ -325,7 +342,7 @@ impl Session {
                 } else if m.notes.is_empty() {
                     ui.add_space(4.);
                     ui.vertical_centered(|ui| {
-                        let msg = if self.conn.is_some() || self.playback.is_some() {
+                        let msg = if active {
                             "Hit a pad to see its note, lane and velocity."
                         } else {
                             "Connect your kit or try the demo to see incoming MIDI notes."
