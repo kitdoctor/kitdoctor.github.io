@@ -98,6 +98,37 @@ fn frame(
     assert!(!out.shapes.is_empty());
     out.shapes
 }
+
+#[test]
+fn demo_bindings_show_all_three_recorded_ride_zones() {
+    let ctx = Context::default();
+    ctx.set_fonts(fonts());
+    style(&ctx, true, true);
+    let mut demo = Session::demo(&Settings::default());
+    demo.tab = Tab::Bindings;
+    demo.binding_filter = "ride".into();
+    let size = vec2(900., 600.);
+    frame(&ctx, &mut demo, size, vec![]);
+    let shapes = frame(&ctx, &mut demo, size, vec![]);
+    for note in [51, 53, 59] {
+        assert_eq!(demo.settings.notes[&note].lane, Some(Lane::BlueCym));
+        let label = drummap::info(note).name;
+        assert!(
+            shapes.iter().any(|shape| {
+                matches!(&shape.shape, Shape::Text(t) if t.galley.text() == label && shape.clip_rect.contains(t.pos))
+            }),
+            "Missing row for {label}"
+        );
+        assert!(demo
+            .analysis
+            .as_ref()
+            .unwrap()
+            .stats
+            .iter()
+            .any(|s| s.note == note && s.count > 0));
+    }
+}
+
 #[test]
 fn render_pages_in_both_themes_and_sizes() {
     let ctx = Context::default();
