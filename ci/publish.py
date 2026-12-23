@@ -65,7 +65,7 @@ def release():
         notes = (f"[Download KitDoctor](https://kitdoctor.github.io/) · [Source]({URL}/tree/{sha})"
                  f" · [Build and tests]({URL}/actions/runs/{run})\n\n"
                  "Windows x64, macOS (Apple silicon and Intel), Linux x64 and corresponding source. "
-                 "Windows builds are unsigned. The Mac app is ad hoc signed and has no notarization.\n\n"
+                 "Windows builds are unsigned. The universal Mac app is built and checked on Linux, with no macOS launch test. It is ad hoc signed and has no notarization.\n\n"
                  f"Original project © KitDoctor contributors · [Attribution]({URL}/blob/{sha}/NOTICE)\n\n"
                  "SHA-256\n\n```\n" + sums + "```")
         subprocess.run(["gh", "release", "create", TAG, "--repo", REPO, "--target", sha,

@@ -4,9 +4,9 @@ The [public repository](https://github.com/kitdoctor/kitdoctor.github.io) contai
 
 ## From a change to a download
 
-1. Open a pull request to `main`. The owner reviews it. Changes must pass the **Verify packages** check, which depends on the native build jobs. Forks receive no release permissions.
-2. The workflow runs the tests and launches the demo on Windows x64, Linux x64, Intel macOS and Apple silicon. Linux uses Debian 12 and Xvfb. Windows uses software OpenGL in the test directory. The Windows download is unsigned.
-3. The Mac job combines both native executables using `lipo`, signs the app ad hoc, checks its signature and launches the extracted package. The app targets macOS 12 or later. Apple notarization and Developer ID signing are not configured.
+1. Open a pull request to `main`. The owner reviews it. All five checks must pass, including **Verify packages**, which depends on the four builds. Forks receive no release permissions.
+2. The workflow runs the tests and launches KitDoctor on Windows x64 and Linux x64. Linux uses Debian 12 and Xvfb. Windows uses software OpenGL in the test directory. The Windows download is unsigned.
+3. The **Mac Intel** and **Mac Apple silicon** jobs run on Linux. They use Rust's linker and the link definitions in [ci/macos_links.py](../ci/macos_links.py) to cross-compile for macOS 12 and later. The packaging job combines both executables, signs the universal app ad hoc with `rcodesign` and checks both architectures, display framework imports, signature hashes and bundle metadata inside the ZIP. CI does not launch KitDoctor on macOS. Apple notarization and Developer ID signing are not configured.
 4. The workflow checks the archive contents against the source manifest and creates SHA-256 checksums. It renders the page with links to that build’s exact commit, workflow run and release assets.
 5. After a merge, the upstream workflow publishes a GitHub release and checks the uploaded digests before deploying Pages. The site contains only HTML and screenshots. Each button downloads directly from the matching release.
 
