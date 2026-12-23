@@ -10,9 +10,12 @@ mod app;
 mod chart;
 mod design;
 mod drummap;
+#[cfg(not(target_arch = "wasm32"))]
 mod midi_in;
 mod model;
+#[cfg(not(target_arch = "wasm32"))]
 mod profiles;
+#[cfg(not(target_arch = "wasm32"))]
 mod report;
 
 // winit resolves monitor IDs during AppKit launch. On all supported macOS
@@ -21,6 +24,11 @@ mod report;
 #[link(name = "ColorSync", kind = "framework")]
 unsafe extern "C" {}
 
+// wasm-bindgen calls start_demo after the page has mounted its canvas.
+#[cfg(target_arch = "wasm32")]
+fn main() {}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     // Overlap file reads and driver enumeration with window and OpenGL creation.
     let smoke = std::env::args_os().any(|a| a == "--smoke-test");

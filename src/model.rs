@@ -27,6 +27,7 @@ pub struct MidiEv {
 }
 
 impl MidiEv {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn from_bytes(t_ms: f64, msg: &[u8]) -> Option<MidiEv> {
         let status = *msg.first()?;
         if !(0x80..0xF0).contains(&status) {

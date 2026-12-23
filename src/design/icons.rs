@@ -3,6 +3,7 @@
 use eframe::egui::*;
 
 #[derive(Clone, Copy)]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))] // Desktop-only actions share the icon set.
 pub enum Icon {
     Pulse,
     Bind,

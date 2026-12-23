@@ -4,15 +4,20 @@ use crate::analysis::{analyze, Analysis, Flag, Severity};
 use crate::chart::{self, Chart, Compare, Difficulty, ExtraReason, MissReason};
 use crate::design::*;
 use crate::drummap::{self, Pad};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::midi_in::{self, Connection};
 use crate::model::*;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::report;
 use eframe::egui::{self, *};
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::{SystemTime, UNIX_EPOCH};
+use web_time::{Duration, Instant};
 
+#[cfg(not(target_arch = "wasm32"))]
 mod import;
 mod live;
 mod review;
@@ -20,6 +25,8 @@ mod setup;
 mod shell;
 #[cfg(test)]
 mod tests;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 enum Tab {
@@ -44,6 +51,7 @@ impl Tab {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub struct KitApp {
     real: Session,
     demo: Option<Session>,
@@ -54,13 +62,18 @@ pub struct KitApp {
 struct Session {
     settings: Settings,
     analyzed_with: Option<Settings>,
+    #[cfg(not(target_arch = "wasm32"))]
     port_scan: Option<midi_in::PortScan>,
+    #[cfg(not(target_arch = "wasm32"))]
     in_ports: Vec<String>,
+    #[cfg(not(target_arch = "wasm32"))]
     out_ports: Vec<String>,
+    #[cfg(not(target_arch = "wasm32"))]
     conn: Option<Connection>,
     notice: Option<(String, bool, Instant)>,
     rec: Option<Recording>,
     unsaved: bool,
+    #[cfg(not(target_arch = "wasm32"))]
     pending: Option<Pending>,
     analysis: Option<Arc<Analysis>>,
     chart: Option<Chart>,
@@ -77,19 +90,24 @@ struct Session {
     monitor: live::Monitor,
     playback: Option<live::Playback>,
     timeline: review::Timeline,
+    #[cfg(not(target_arch = "wasm32"))]
     include_raw: bool,
     binding_filter: String,
+    #[cfg(not(target_arch = "wasm32"))]
     import: Option<import::Picker>,
+    #[cfg(not(target_arch = "wasm32"))]
     undo_import: Option<crate::profiles::Undo>,
     confirm_reset: bool,
     toggle_demo: bool,
 }
+#[cfg(not(target_arch = "wasm32"))]
 enum Pending {
     Record,
     Open(Vec<PathBuf>),
     Close,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn config_path() -> PathBuf {
     #[cfg(target_os = "windows")]
     let root = std::env::var_os("APPDATA").map(PathBuf::from);
@@ -105,6 +123,7 @@ fn config_path() -> PathBuf {
         .join("KitDoctor")
         .join("settings.json")
 }
+#[cfg(not(target_arch = "wasm32"))]
 fn save_settings(settings: &Settings) -> std::io::Result<()> {
     let path = config_path();
     if let Some(dir) = path.parent() {
@@ -112,6 +131,7 @@ fn save_settings(settings: &Settings) -> std::io::Result<()> {
     }
     std::fs::write(path, serde_json::to_vec_pretty(settings)?)
 }
+#[cfg(not(target_arch = "wasm32"))]
 fn ext(path: &std::path::Path) -> String {
     path.extension()
         .and_then(|s| s.to_str())
@@ -123,6 +143,7 @@ fn clock(secs: f64) -> String {
     format!("{:02}:{:02}", s / 60, s % 60)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl KitApp {
     pub fn new(cc: &eframe::CreationContext<'_>, ports: midi_in::PortScan) -> Self {
         let ctx = &cc.egui_ctx;
@@ -177,6 +198,7 @@ impl Session {
     fn new(settings: Settings) -> Self {
         Self {
             settings,
+            #[cfg(not(target_arch = "wasm32"))]
             include_raw: true,
             ..Default::default()
         }
@@ -199,6 +221,9 @@ impl Session {
         s.tab = Tab::Live;
         s
     }
+}
+#[cfg(not(target_arch = "wasm32"))]
+impl Session {
     fn notify(&mut self, text: impl Into<String>, error: bool) {
         self.notice = Some((text.into(), error, Instant::now()));
     }
@@ -266,6 +291,18 @@ impl Session {
             true,
         );
     }
+}
+impl Session {
+    fn connected(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.conn.is_some()
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            false
+        }
+    }
     fn install(&mut self, rec: Recording, unsaved: bool) {
         for ev in rec.events.iter().filter(|e| e.kind == EvKind::NoteOn) {
             self.settings.observe_note(ev.d1);
@@ -302,6 +339,9 @@ impl Session {
         }
         self.analysis = Some(Arc::new(analyze(rec, &self.settings)));
     }
+}
+#[cfg(not(target_arch = "wasm32"))]
+impl Session {
     fn save_recording(&mut self) -> bool {
         let Some(rec) = &self.rec else { return false };
         let Some(p) = rfd::FileDialog::new()
@@ -373,11 +413,14 @@ impl Session {
             self.notify(errors.join("\n"), true);
         }
     }
+}
+impl Session {
     fn load_chart(&mut self, path: Option<PathBuf>) {
         let diff = self.difficulty.unwrap_or(Difficulty::Expert);
         let parsed = match path.as_ref() {
+            #[cfg(not(target_arch = "wasm32"))]
             Some(p) => chart::load(p, diff),
-            None => chart::parse_dot_chart(include_str!("../demo/notes.chart"), diff),
+            _ => chart::parse_dot_chart(include_str!("../demo/notes.chart"), diff),
         };
         if self.chart_path != path {
             self.cut = None;
@@ -390,6 +433,7 @@ impl Session {
         self.compare_dirty = true;
     }
 }
+#[cfg(not(target_arch = "wasm32"))]
 impl eframe::App for KitApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
@@ -456,22 +500,7 @@ impl eframe::App for KitApp {
             }
             return;
         }
-        if s.rec.is_some()
-            && matches!(s.tab, Tab::Results | Tab::Song | Tab::Bindings)
-            && (s.compare_dirty || s.analyzed_with.as_ref() != Some(&s.settings))
-        {
-            ctx.request_repaint();
-        }
-        let appearance = (s.settings.dark_mode, s.settings.reduce_motion);
-        if before != appearance {
-            style(&ctx, appearance.0, appearance.1);
-            ctx.request_repaint();
-        }
-        let toggle = std::mem::take(&mut s.toggle_demo);
-        if let Some(prev) = &mut s.analyzed_with {
-            prev.dark_mode = appearance.0;
-            prev.reduce_motion = appearance.1;
-        }
+        let (appearance, toggle) = s.finish_frame(&ctx, before);
         self.real.settings.dark_mode = appearance.0;
         self.real.settings.reduce_motion = appearance.1;
         if toggle {
@@ -489,5 +518,27 @@ impl eframe::App for KitApp {
             }
             self.saved = self.real.settings.clone();
         }
+    }
+}
+
+impl Session {
+    fn finish_frame(&mut self, ctx: &Context, before: (bool, bool)) -> ((bool, bool), bool) {
+        if self.rec.is_some()
+            && matches!(self.tab, Tab::Results | Tab::Song | Tab::Bindings)
+            && (self.compare_dirty || self.analyzed_with.as_ref() != Some(&self.settings))
+        {
+            ctx.request_repaint();
+        }
+        let appearance = (self.settings.dark_mode, self.settings.reduce_motion);
+        if before != appearance {
+            style(ctx, appearance.0, appearance.1);
+            ctx.request_repaint();
+        }
+        let toggle = std::mem::take(&mut self.toggle_demo);
+        if let Some(prev) = &mut self.analyzed_with {
+            prev.dark_mode = appearance.0;
+            prev.reduce_motion = appearance.1;
+        }
+        (appearance, toggle)
     }
 }

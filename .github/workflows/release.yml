@@ -131,9 +131,36 @@ jobs:
           retention-days: 3
           overwrite: true
 
+  web:
+    name: Browser demo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the sample-only Rust UI
+        run: |
+          rustup target add wasm32-unknown-unknown
+          rustup component add clippy
+          cargo clippy --locked --profile web --target wasm32-unknown-unknown --no-deps -- -D warnings
+          cargo build --locked --profile web --target wasm32-unknown-unknown
+          curl --fail --retry 3 -sSL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz -o /tmp/bindgen.tgz
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  /tmp/bindgen.tgz" | sha256sum -c -
+          tar -xzf /tmp/bindgen.tgz --strip-components=1 -C /tmp --wildcards '*/wasm-bindgen'
+          /tmp/wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section --out-dir dist/web --out-name kitdoctor target/wasm32-unknown-unknown/web/KitDoctor.wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binary-web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
   package:
     name: Verify packages
-    needs: [linux, windows, macos]
+    needs: [linux, windows, macos, web]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -155,6 +182,13 @@ jobs:
           tar -xzf /tmp/rc.tar.gz --strip-components=1 -C /tmp --wildcards '*/rcodesign'
           python ci/package.py /tmp/rcodesign
           python ci/publish.py site
+      - name: Capture the gallery and test desktop and mobile layouts
+        run: |
+          curl --fail --retry 3 -sSL https://registry.npmjs.org/playwright-core/-/playwright-core-1.56.1.tgz -o /tmp/playwright.tgz
+          echo "fa648e5442796d4160c68dcfc3914ed5224f147852264993e6376e29f0228238  /tmp/playwright.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/playwright-core"
+          tar -xzf /tmp/playwright.tgz --strip-components=1 -C "$RUNNER_TEMP/playwright-core"
+          NODE_PATH="$RUNNER_TEMP" node ci/demo.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name != 'pull_request'
         with:

@@ -69,7 +69,7 @@ impl Session {
                     ui.add_space(6.);
                     rule(ui);
                     ui.add_space(12.);
-                    if self.conn.is_none() && !demo {
+                    if !self.connected() && !demo {
                         let (rect, resp) = ui.allocate_exact_size(
                             vec2(width, if compact { 71. } else { 84. }),
                             Sense::click(),
@@ -155,14 +155,12 @@ impl Session {
                         self.notice = None;
                     }
                 }
+                #[cfg(not(target_arch = "wasm32"))]
+                let importing = self.tab == Tab::Bindings && self.import.is_some();
+                #[cfg(target_arch = "wasm32")]
+                let importing = false;
                 ScrollArea::vertical()
-                    .id_salt((
-                        "page",
-                        self.tab,
-                        demo,
-                        self.timeline.show,
-                        self.tab == Tab::Bindings && self.import.is_some(),
-                    ))
+                    .id_salt(("page", self.tab, demo, self.timeline.show, importing))
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
@@ -178,6 +176,7 @@ impl Session {
                         ui.add_space(5.);
                     });
             });
+        #[cfg(not(target_arch = "wasm32"))]
         if self.pending.is_some() {
             self.save_prompt(ui.ctx());
         }
@@ -236,7 +235,7 @@ impl Session {
                 );
             } else if demo {
                 tag(ui, "Demo", c.accent);
-            } else if self.conn.is_some() {
+            } else if self.connected() {
                 tag(ui, "Connected", c.good);
             } else {
                 tag(ui, "Disconnected", c.sub);
@@ -246,26 +245,22 @@ impl Session {
                     if action(ui, Icon::Close, "Exit demo", Kind::Neutral, true).clicked() {
                         self.toggle_demo = true;
                     }
+                    #[cfg(not(target_arch = "wasm32"))]
                     return;
                 }
+                #[cfg(not(target_arch = "wasm32"))]
                 if self.rec_started.is_some() {
                     if action(ui, Icon::Stop, "Stop", Kind::Danger, true).clicked() {
                         self.stop();
                     }
                 } else {
-                    if action(
-                        ui,
-                        Icon::Record,
-                        "Record",
-                        Kind::Record,
-                        self.conn.is_some(),
-                    )
-                    .on_hover_text(if self.conn.is_none() {
-                        "Connect a MIDI input on Live monitor first"
-                    } else {
-                        "Start a new recording"
-                    })
-                    .clicked()
+                    if action(ui, Icon::Record, "Record", Kind::Record, self.connected())
+                        .on_hover_text(if !self.connected() {
+                            "Connect a MIDI input on Live monitor first"
+                        } else {
+                            "Start a new recording"
+                        })
+                        .clicked()
                     {
                         if self.unsaved {
                             self.pending = Some(Pending::Record);
@@ -306,6 +301,7 @@ impl Session {
             });
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
     fn save_prompt(&mut self, ctx: &Context) {
         let mut proceed = false;
         let mut cancel = false;
@@ -350,7 +346,7 @@ impl Session {
                 if action(ui, Icon::Pulse, "Live monitor", Kind::Primary, true).clicked() {
                     self.tab = Tab::Live;
                 }
-                if self.conn.is_none()
+                if !self.connected()
                     && action(ui, Icon::Play, "Try demo", Kind::Neutral, true).clicked()
                 {
                     self.toggle_demo = true;

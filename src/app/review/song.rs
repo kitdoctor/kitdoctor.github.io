@@ -9,6 +9,7 @@ impl Session {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 8.;
             ui.horizontal_wrapped(|ui| {
+                #[cfg(not(target_arch = "wasm32"))]
                 if !demo
                     && action(
                         ui,

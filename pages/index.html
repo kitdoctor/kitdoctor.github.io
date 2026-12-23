@@ -89,13 +89,35 @@ footer a{font-weight:600;color:#d5c9ff}
 .steps{grid-template-columns:1fr;gap:29px}.step{align-items:center;flex-direction:row;margin-bottom:9px}.step span{height:34px;width:34px}section{padding:39px 0 46px}h3{font-size:19px}summary{font-size:17px}.meta{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
+#launch:not([hidden]),.demo-bar,.demo-bar a,.demo-bar button{display:flex;align-items:center;gap:8px}
+#launch,.retry{font-weight:650;color:#f7f4ff;background:#392c60;border:1px solid #7054b7;border-radius:10px;padding:8px 17px;transition:background .16s,border-color .16s}
+#launch{margin-right:-18px}
+#launch:hover,.retry:hover{background:#503882;border-color:var(--accent)}
+#launch svg{width:14px;height:14px;fill:#d5c5ff;stroke:none}
+html:has(dialog[open]){overflow:hidden}
+dialog{width:min(1350px,100% - 24px);height:min(924px,100dvh - 16px);max-width:none;max-height:none;padding:0;border:1px solid #56516b;border-radius:16px;background:#101018;color:var(--ink);box-shadow:0 24px 90px #0009;overflow:hidden}
+dialog::backdrop{background:#06060dd9;backdrop-filter:blur(6px)}
+dialog[open]{display:grid;grid-template-rows:1fr 42px}
+.demo-stage{position:relative;min-height:0}
+.demo-stage iframe,.demo-status{position:absolute;inset:0;width:100%;height:100%;border:0}
+.demo-status:not([hidden]){display:grid;place-content:center;text-align:center;gap:12px;justify-items:center;background:#12121d}
+.demo-status:not(.error)::before{content:"";width:26px;height:26px;border:3px solid #413660;border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{rotate:1turn}}
+.demo-bar{gap:15px;padding:0 12px 0 18px;border-top:1px solid var(--line);background:#1a1926;font-size:13px;color:var(--muted)}
+.demo-bar strong{color:var(--ink);display:flex;align-items:center;gap:10px}
+.demo-bar strong::before{content:"";width:7px;height:7px;background:var(--aqua);box-shadow:0 0 12px #65e3c388;border-radius:50%}
+.demo-bar a{margin-left:auto;color:#cbbcff;font-weight:650}
+.demo-bar button{background:transparent;border:none;color:var(--muted)}
+.demo-bar a:hover,.demo-bar button:hover{color:white}
+kbd{font:inherit;font-size:11px;border:1px solid #575269;border-radius:5px;padding:0 5px}
+@media(prefers-reduced-motion:reduce){.demo-status::before{animation:none!important}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="down" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></symbol></svg>
 <header class="wrap">
   <a class="brand" href="./"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="20" height="11" rx="2"/><path d="m3 10 5 9 5-9 4 9 4-9M2 2l10 5m2 0 8-6"/></svg>KitDoctor</a>
-  <nav aria-label="Main"><a href="#start">How it works</a><a href="#source">Source code</a><a href="#faq">FAQ</a><a class="nav-cta" href="#downloads">Downloads ↓</a></nav>
+  <nav aria-label="Main"><a href="#start">How it works</a><a href="#source">Source code</a><a href="#faq">FAQ</a><button type="button" id="launch" hidden aria-haspopup="dialog" aria-controls="demo-window"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 2a1 1 0 0 1 1.5-.87l10 6a1 1 0 0 1 0 1.74l-10 6A1 1 0 0 1 3 14Z"/></svg>Demo</button><a class="nav-cta" href="#downloads">Downloads ↓</a></nav>
 </header>
 <main class="wrap">
   <div class="hero">
@@ -144,6 +166,7 @@ footer a{font-weight:600;color:#d5c9ff}
     <h2>Good to know</h2>
     <div>
       <details><summary>Which download should I choose?</summary><p><strong>Windows</strong> · Extract the ZIP and run KitDoctor.exe on a 64-bit PC. The executable is unsigned, so Windows may show a publisher warning.</p><p><strong>macOS</strong> · The universal ZIP includes one KitDoctor.app for both Apple silicon and Intel Macs with macOS 12 or newer. Move the app to Applications. The app is ad hoc signed and isn’t notarized, so macOS may block the first launch.</p><p><strong>Linux</strong> · Extract the archive and launch KitDoctor on a 64-bit x86 desktop. Use Debian 12 or a compatible system with glibc 2.36 or newer, ALSA, OpenGL and X11 or Wayland. A desktop portal provides file dialogs.</p><p>Connect a MIDI kit or try the built-in demo without hardware.</p></details>
+      <details><summary>Can I try it before downloading?</summary><p>On a computer with a mouse or trackpad, choose <strong>Demo</strong> at the top of the page. Explore a sample take, change the hit window and see how the results change. To use MIDI, open your own files or save changes, download the app. On a phone or small screen, tap the gallery images for a closer look.</p></details>
       <details><summary>How can I check a download?</summary><p>Compare the file’s SHA-256 hash with <a href="@ASSETS@/SHA256SUMS">the checksums for build @BUILD@</a>. Use <code>Get-FileHash .\KitDoctor-windows.zip</code> in PowerShell, <code>shasum -a 256 KitDoctor-macos.zip</code> on Mac or <code>sha256sum KitDoctor-linux.tar.gz</code> on Linux. If they differ, don’t run the file.</p><p>A match confirms you have the published file. It can’t establish that the software is safe. You can also inspect <a href="@REPO@/tree/@COMMIT@">this build’s source</a>, review the <a href="@REPO@/actions/runs/@PIPELINE@">build and test results</a> or compile your own copy.</p><p>Each build runs KitDoctor on Windows and Linux. The Mac package is built and checked on Linux without a macOS launch test.</p></details>
       <details><summary>Does it work with Stage Tour and other games?</summary><p>Yes, for kit checks whenever your computer sees your drums as a MIDI input. A controller that only appears as a gamepad needs a separate MIDI connection. For Stage Tour’s four pads and kick, turn off <strong>Pro drums</strong> and match your lanes in <strong>Bindings</strong>.</p><p>Song check needs the same arrangement and difficulty in a compatible <code>.chart</code> or drum MIDI file. KitDoctor can’t open a game’s built-in song library or read its score.</p></details>
       <details><summary>Can I use my existing drum mappings?</summary><p>Yes. Open <strong>Bindings → Import bindings</strong> to look for YARG, Clone Hero and Phase Shift profiles. You can also browse for a file. Review the lanes and choose whether to import available velocity thresholds before applying. Your game files stay untouched.</p><p>For Stage Tour on Steam or Xbox PC, start with the standard layout or import a supported StageTourDrumMapper or StageTourRebinding profile. Check custom in-game bindings by hand. See the <a href="@REPO@/blob/@COMMIT@/QUICKSTART.md#import-a-drum-profile">profile guide</a> for file locations.</p></details>
@@ -155,7 +178,22 @@ footer a{font-weight:600;color:#d5c9ff}
     </div>
   </section>
 </main>
-<footer class="wrap"><span>© KitDoctor contributors · <a href="@REPO@/blob/@COMMIT@/NOTICE">Attribution</a></span><a href="@REPO@/blob/@COMMIT@/CONTRIBUTING.md">Contribute ↗</a><a href="#downloads">Choose a download ↑</a></footer>
+<footer class="wrap"><span>© KitDoctor contributors · <a href="NOTICE.txt">Attribution</a> · <a href="LICENSE.txt">GPLv3</a> · <a href="THIRD_PARTY.txt">Third-party notices</a></span><a href="@REPO@/blob/@COMMIT@/CONTRIBUTING.md">Contribute ↗</a><a href="#downloads">Choose a download ↑</a></footer>
+<dialog id="demo-window" aria-labelledby="demo-name">
+  <div class="demo-stage">
+    <div class="demo-status" role="status">
+      <strong>Loading the sample recording…</strong>
+      <p hidden>Check your connection and WebGL support, or download the desktop app.</p>
+      <button class="retry" hidden>Try again</button>
+    </div>
+  </div>
+  <div class="demo-bar">
+    <strong id="demo-name">Interactive demo</strong>
+    <span>Sample recording only · Changes reset on exit</span>
+    <a href="#downloads">Download for your kit ↓</a>
+    <button type="button" autofocus>Close <kbd>Esc</kbd></button>
+  </div>
+</dialog>
 <script>
 const platform = navigator.userAgentData?.platform || navigator.platform || '';
 const os = /win/i.test(platform) ? 'windows' : /mac/i.test(platform) ? 'mac' : /linux/i.test(platform) ? 'linux' : '';
@@ -169,6 +207,75 @@ buttons.forEach(button => button.addEventListener('click', () => {
   image.alt = 'KitDoctor ' + button.textContent + ' with a sample recording';
   document.querySelector('figcaption').textContent = button.dataset.description;
 }));
+
+// Leave enough space for the app's 900 × 600 minimum plus the dialog frame.
+const desktop = matchMedia('(min-width: 928px) and (min-height: 660px) and (hover: hover) and (pointer: fine)');
+const launch = document.querySelector('#launch');
+const dialog = document.querySelector('#demo-window');
+const statusBox = dialog.querySelector('.demo-status');
+const retry = dialog.querySelector('.retry');
+let frame, timer;
+
+function resetDemo() {
+  clearTimeout(timer);
+  frame?.remove();
+  frame = null;
+}
+
+function showStatus(error) {
+  resetDemo();
+  statusBox.hidden = false;
+  statusBox.classList.toggle('error', error);
+  statusBox.querySelector('strong').textContent = error ? 'The demo couldn’t start.' : 'Loading the sample recording…';
+  statusBox.querySelector('p').hidden = retry.hidden = !error;
+}
+
+function openDemo() {
+  if (launch.hidden) return;
+  showStatus(false);
+  if (!dialog.open) dialog.showModal();
+  frame = document.createElement('iframe');
+  frame.title = 'KitDoctor with a sample drum recording';
+  frame.allow = "midi 'none'; microphone 'none'; camera 'none'";
+  frame.src = './demo-@COMMIT@/#' + image.getAttribute('src').split('.')[0];
+  statusBox.before(frame);
+  timer = setTimeout(() => showStatus(true), 45000);
+}
+
+function updateLauncher() {
+  launch.hidden = !desktop.matches || !dialog.showModal || !window.WebAssembly;
+  if (launch.hidden && dialog.open) dialog.close();
+}
+
+window.addEventListener('message', event => {
+  if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin) return;
+  switch (event.data) {
+    case 'demo:ready':
+      clearTimeout(timer);
+      statusBox.hidden = true;
+      frame.focus();
+      break;
+    case 'demo:exit': dialog.close(); break;
+    case 'demo:error': showStatus(true); break;
+  }
+});
+launch.addEventListener('click', openDemo);
+retry.addEventListener('click', openDemo);
+dialog.querySelectorAll('.demo-bar button,.demo-bar a').forEach(el => el.addEventListener('click', () => dialog.close()));
+dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+dialog.addEventListener('close', () => {
+  resetDemo();
+  if (location.hash === '#demo') history.replaceState(null, '', location.pathname + location.search);
+});
+desktop.addEventListener('change', updateLauncher);
+updateLauncher();
+function followDemoLink() {
+  if (location.hash === '#demo') {
+    if (!dialog.open) openDemo();
+  } else if (dialog.open) dialog.close();
+}
+window.addEventListener('hashchange', followDemoLink);
+followDemoLink();
 </script>
 </body>
 </html>

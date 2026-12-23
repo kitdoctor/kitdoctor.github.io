@@ -8,7 +8,9 @@ KitDoctor helps electronic drummers work out why a combo broke. It captures inco
 
 KitDoctor is free software under the [GNU General Public License version 3](LICENSE) with [project attribution terms](NOTICE). [Download the source ZIP for the latest build](https://github.com/kitdoctor/kitdoctor.github.io/releases/latest/download/KitDoctor-source.zip) or browse this repository to see how MIDI capture, matching and packaging work. Public issues and pull requests are welcome. [Read the contribution guide](CONTRIBUTING.md) before posting logs or screenshots.
 
-![KitDoctor live monitor with the built-in demo](pages/kit.png)
+[Try the interactive demo](https://kitdoctor.github.io/#demo) in a desktop browser. Choose a gallery view, then **Demo** to explore the sample recording in the same Rust interface. No MIDI hardware or personal files are used. Closing the demo resets your changes. On small or touch-only screens you can browse the screenshots and downloads.
+
+![KitDoctor live monitor with the built-in demo](https://kitdoctor.github.io/kit.png)
 
 ## First run
 
@@ -84,7 +86,7 @@ Run `cargo test --release --locked long_song_timing -- --ignored --nocapture` fo
 
 ## Automated releases
 
-Changes to `main` go through a pull request and must pass the required checks. [GitHub Actions](.github/workflows/release.yml) runs the test suite and launches KitDoctor on Windows and Linux. Linux runners also cross-compile the Intel and Apple silicon versions, combine them into one Mac app and verify the signed package. CI does not launch the app on macOS. Each merge into `main` publishes the clients, source and checksums to GitHub Releases and updates the website. See the [release guide](pages/README.md).
+Changes to `main` go through a pull request and must pass the required checks. [GitHub Actions](.github/workflows/release.yml) runs the test suite and launches KitDoctor on Windows and Linux. Linux runners also cross-compile the Intel and Apple silicon versions, combine them into one Mac app and verify the signed package. CI does not launch the app on macOS. The browser build compiles the shared UI to WebAssembly with only the sample session. A headless browser renders the homepage screenshots and checks that mobile and desktop visitors can reach the downloads. Each merge into `main` publishes the clients, source and checksums to GitHub Releases and updates the website. See the [release guide](pages/README.md).
 
 The [download page](https://kitdoctor.github.io/#source) links to the exact revision and build pipeline. Compare your archive with [SHA256SUMS](https://github.com/kitdoctor/kitdoctor.github.io/releases/latest/download/SHA256SUMS) to check that its bytes match the published download. Inspect the code and build locally if you prefer to run your own copy.
 
