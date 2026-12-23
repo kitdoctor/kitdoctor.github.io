@@ -84,7 +84,7 @@ Run `cargo test --release --locked long_song_timing -- --ignored --nocapture` fo
 
 ## Automated releases
 
-Changes to `main` go through a pull request and must pass the required checks. [GitHub Actions](.github/workflows/release.yml) tests, builds and launches KitDoctor on Windows, Linux, Intel Mac and Apple silicon. It assembles a universal Mac app and verifies the packages. Each merge into `main` publishes the clients, source and checksums to GitHub Releases and updates the website. See the [release guide](pages/README.md).
+Changes to `main` go through a pull request and must pass the required checks. [GitHub Actions](.github/workflows/release.yml) runs the test suite and launches KitDoctor on Windows and Linux. Linux runners also cross-compile the Intel and Apple silicon versions, combine them into one Mac app and verify the signed package. CI does not launch the app on macOS. Each merge into `main` publishes the clients, source and checksums to GitHub Releases and updates the website. See the [release guide](pages/README.md).
 
 The [download page](https://kitdoctor.github.io/#source) links to the exact revision and build pipeline. Compare your archive with [SHA256SUMS](https://github.com/kitdoctor/kitdoctor.github.io/releases/latest/download/SHA256SUMS) to check that its bytes match the published download. Inspect the code and build locally if you prefer to run your own copy.
 

@@ -12,6 +12,7 @@ README.md
 THIRD_PARTY.txt
 ci/about.hbs
 ci/about.toml
+ci/macos_links.py
 ci/package.py
 ci/publish.py
 ci/source.txt

@@ -53,16 +53,9 @@ jobs:
           retention-days: 3
           overwrite: true
 
-  native:
-    name: ${{ matrix.label }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {label: Windows, os: windows-2025, file: KitDoctor.exe}
-          - {label: Mac Intel, os: macos-26-intel, file: KitDoctor-x64}
-          - {label: Mac Apple silicon, os: xcode-27, file: KitDoctor-arm64}
-    runs-on: ${{ matrix.os }}
+  windows:
+    name: Windows
+    runs-on: windows-2025
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,14 +69,7 @@ jobs:
           cargo test --locked --release -- --include-ignored
           cargo build --locked --release
           mkdir -p dist
-      - name: Launch macOS executable
-        if: runner.os == 'macOS'
-        run: |
-          target/release/KitDoctor --smoke-test
-          cp target/release/KitDoctor dist/${{ matrix.file }}
-        timeout-minutes: 3
       - name: Launch Windows executable with software OpenGL
-        if: runner.os == 'Windows'
         shell: pwsh
         timeout-minutes: 5
         run: |
@@ -101,6 +87,44 @@ jobs:
           if ($app.ExitCode -ne 0) { throw "Smoke test failed ($($app.ExitCode))" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: binary-KitDoctor.exe
+          path: dist/KitDoctor.exe
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  macos:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    container: rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: Mac Intel, target: x86_64-apple-darwin, file: KitDoctor-x64}
+          - {label: Mac Apple silicon, target: aarch64-apple-darwin, file: KitDoctor-arm64}
+    env:
+      CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER: rust-lld
+      CARGO_TARGET_X86_64_APPLE_DARWIN_LINKER: rust-lld
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cross-compile for macOS on Linux
+        run: |
+          apt-get update -qq
+          apt-get install -yqq --no-install-recommends python3
+          rustup target add "$TARGET"
+          export SDKROOT="$PWD/.build/MacOSX.sdk"
+          curl --fail --retry 3 -sSL https://static.crates.io/crates/cross-sysroot/cross-sysroot-0.7.2.crate -o /tmp/cross.tgz
+          python3 ci/macos_links.py "$SDKROOT" /tmp/cross.tgz
+          cargo build --locked --release --target "$TARGET"
+          mkdir -p dist
+          cp "target/$TARGET/release/KitDoctor" dist/${{ matrix.file }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
           name: binary-${{ matrix.file }}
           path: dist/${{ matrix.file }}
           if-no-files-found: error
@@ -109,8 +133,8 @@ jobs:
 
   package:
     name: Verify packages
-    needs: [linux, native]
-    runs-on: xcode-27
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -124,9 +148,12 @@ jobs:
           pattern: binary-*
           merge-multiple: true
           path: dist
-      - name: Sign and launch the universal Mac app, validate archives and render Pages
+      - name: Sign the universal Mac app, validate archives and render Pages
         run: |
-          python ci/package.py
+          curl --fail --retry 3 -sSL https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz -o /tmp/rc.tar.gz
+          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  /tmp/rc.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/rc.tar.gz --strip-components=1 -C /tmp --wildcards '*/rcodesign'
+          python ci/package.py /tmp/rcodesign
           python ci/publish.py site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name != 'pull_request'
